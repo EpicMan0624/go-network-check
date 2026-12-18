@@ -1,15 +1,27 @@
 package main
 
 import (
-"log"
-"net/http"
-"flag"
+	"embed"
+	"flag"
+	"io/fs"
+	"log"
+	"net/http"
 )
 
-func main(){
-	port := flag.String("port", "8080", "port to listen on, default is 8080") 
+//go:embed static
+var staticFiles embed.FS
+
+func main() {
+	port := flag.String("port", "8080", "port to listen on")
 	flag.Parse()
-	http.Handle("/", http.FileServer(http.Dir("./static")))
+
+	sub, err := fs.Sub(staticFiles, "static")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	http.Handle("/", http.FileServer(http.FS(sub)))
+
 	addr := ":" + *port
 	log.Println("Listening on", addr)
 	log.Fatal(http.ListenAndServe(addr, nil))
